@@ -14,6 +14,16 @@ and tested with Vitest 4 in browser mode (Playwright). All components are custom
 There is no standalone `test` script; Vitest runs via the Storybook addon (portable stories) or the
 Vitest CLI directly. Browser mode uses headless Chromium via `@vitest/browser-playwright`.
 
+Fresh checkout: `npm ci`. There are no env files. Browser tests need Playwright's Chromium once
+per machine: `npx playwright install chromium`.
+
+On a given port: `npx storybook dev -p <port> --ci --no-open` (component stories; the place to look
+at a change) or `npx vite --port <port> --strictPort` (the `index.html` demo page).
+
+Validation (what `factory/checks.sh` runs, in order): `npm ci` (when the lockfile changed),
+`npx tsc`, `npm run build`, `npx vitest run`. Never run the codegen in `scripts/` as part of
+validation; it rewrites tracked files.
+
 ## Architecture — the layering
 
 The system is a deliberate 5-layer stack. Build new work by composing these layers, not by
@@ -90,3 +100,18 @@ source components/scripts and regenerate, don't patch the output.
 - Validate token-ish inputs with the type guards in `src/utils/valueValidation.ts` and fall back
   with `warnOnce()` rather than throwing.
 - Reflect public attributes; set dynamic theming via scoped CSS custom properties on `:host`.
+
+## Software factory
+
+`/factory run` builds every open GitHub issue labeled `factory` through
+intake → spec → build → gate → review → approve, one PR per issue. State is in
+`factory/jobs/` (gitignored); `factory/bin/job` is its only writer. Checks:
+`factory/checks.sh`. Dashboard: `cd factory && python -m http.server`, then
+open http://localhost:8000/dashboard.html.
+
+Each job works in its own git worktree, a full checkout of the repo at
+`.worktrees/<job-id>` (gitignored). A tool run from the repo root that doesn't
+read `.gitignore` sees those copies too; exclude `.worktrees/` in its config.
+
+On this Windows setup `python3` is the Microsoft Store stub: run Python as `python`. The
+`factory/bin` scripts handle this themselves (their shebang is `python -X utf8`).
